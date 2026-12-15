@@ -1,98 +1,78 @@
 const fs = require("fs");
-const data = require("../data.json");
-// import data from "../data.json" with { type: "json" };
+const path = require("path");
 
-let users = [
-  { id: 1, name: "Alice", age: 22 },
-  { id: 2, name: "Bob", age: 25 },
-];
+const FILE_PATH = path.join(__dirname, "..", "data.json");
 
-// GET /users
-function getUsers(req, res) {
-  const localdata = fs.readFileSync("data.json", "utf8");
-  const jsondata = JSON.parse(localdata);  
-  res.json(jsondata);
+function readUsers() {
+  return JSON.parse(fs.readFileSync(FILE_PATH, "utf8"));
 }
 
-// GET /users/:id
+function writeUsers(users) {
+  fs.writeFileSync(FILE_PATH, `${JSON.stringify(users, null, 2)}\n`);
+}
+
+function getUsers(req, res) {
+  res.json(readUsers());
+}
+
 function getUserById(req, res) {
-  const id = Number(req.params.id);
+  const user = readUsers().find((item) => item.id === Number(req.params.id));
+  if (!user) return res.status(404).json({ message: "User not found" });
+  return res.json(user);
+}
 
-  const user = users.find((user) => user.id === id);
-
-  if (!user) {
-    return res.status(404).json({
-      message: "User not found",
-    });
+function createUser(req, res) {
+  const { name, age } = req.body || {};
+  if (typeof name !== "string" || !name.trim() || age === undefined || age === "") {
+    return res.status(400).json({ message: "A non-empty name and age are required" });
   }
 
-  res.json(user);
-}
-
-// POST /users
-function createUser(req, res) {
-  // log(req.body);
-  console.log(req.body);
-  const { name, age } = req.body;
-
+  const users = readUsers();
   const newUser = {
-    id: users.length + 1,
-    name,
-    age,
+    id: users.reduce((maxId, user) => Math.max(maxId, user.id), 0) + 1,
+    name: name.trim(),
+    age: Number(age),
   };
+  if (!Number.isFinite(newUser.age)) {
+    return res.status(400).json({ message: "Age must be a number" });
+  }
 
   users.push(newUser);
-
-  res.status(201).json({
-    message: "User created successfully",
-    user: newUser,
-  });
+  writeUsers(users);
+  return res.status(201).json({ message: "User created successfully", user: newUser });
 }
 
-// PUT /users/:id
 function updateUser(req, res) {
-  const id = Number(req.params.id);
+  const users = readUsers();
+  const user = users.find((item) => item.id === Number(req.params.id));
+  if (!user) return res.status(404).json({ message: "User not found" });
 
-  const user = users.find((user) => user.id === id);
-
-  if (!user) {
-    return res.status(404).json({
-      message: "User not found",
-    });
+  const { name, age } = req.body || {};
+  if (name !== undefined) {
+    if (typeof name !== "string" || !name.trim()) {
+      return res.status(400).json({ message: "Name must be a non-empty string" });
+    }
+    user.name = name.trim();
+  }
+  if (age !== undefined) {
+    if (age === "" || !Number.isFinite(Number(age))) {
+      return res.status(400).json({ message: "Age must be a number" });
+    }
+    user.age = Number(age);
   }
 
-  user.name = req.body.name || user.name;
-  user.age = req.body.age || user.age;
-
-  res.json({
-    message: "User updated successfully",
-    user,
-  });
+  writeUsers(users);
+  return res.json({ message: "User updated successfully", user });
 }
 
-// DELETE /users/:id
 function deleteUser(req, res) {
-  const id = Number(req.params.id);
+  const users = readUsers();
+  const index = users.findIndex((item) => item.id === Number(req.params.id));
+  if (index === -1) return res.status(404).json({ message: "User not found" });
 
-  const index = users.findIndex((user) => user.id === id);
-
-  if (index === -1) {
-    return res.status(404).json({
-      message: "User not found",
-    });
-  }
-
-  users.splice(index, 1);
-
-  res.json({
-    message: "User deleted successfully",
-  });
+  const [user] = users.splice(index, 1);
+  writeUsers(users);
+  return res.json({ message: "User deleted successfully", user });
 }
 
-module.exports = {
-  getUsers,
-  getUserById,
-  createUser,
-  updateUser,
-  deleteUser,
-};
+module.exports = { getUsers, getUserById, createUser, updateUser, deleteUser };

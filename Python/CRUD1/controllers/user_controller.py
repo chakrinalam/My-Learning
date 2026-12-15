@@ -1,7 +1,8 @@
 import json
+from pathlib import Path
 from flask import request, jsonify
 
-FILE = "data.json"
+FILE = Path(__file__).resolve().parent.parent / "data.json"
 
 
 def read_data():

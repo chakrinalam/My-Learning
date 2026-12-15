@@ -1,13 +1,18 @@
 //Reading a JSON file in Node.js using the fs module
 
 const fs = require("fs");
+const path = require("path");
 
-fs.readFile("./data.json", "utf8", (err, data) => {
+fs.readFile(path.join(__dirname, "data.json"), "utf8", (err, data) => {
   if (err) {
     console.error("Error reading file:", err);
     return;
   }
 
-  const jsonData = JSON.parse(data);
-  console.log(jsonData);
+  try {
+    const jsonData = JSON.parse(data);
+    console.log(jsonData);
+  } catch (parseError) {
+    console.error("Error parsing JSON:", parseError);
+  }
 });

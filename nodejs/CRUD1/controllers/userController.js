@@ -1,6 +1,6 @@
 const fs = require("fs");
 
-const FILE_PATH = "./data.json";
+const FILE_PATH = require("path").join(__dirname, "..", "data.json");
 
 // Read JSON
 function readData() {
@@ -24,7 +24,7 @@ const getAllUsers = (req, res) => {
 const getUserById = (req, res) => {
   const users = readData();
 
-  const user = users.find((user) => user.id == req.params.id);
+  const user = users.find((user) => user.id === Number(req.params.id));
 
   if (!user) {
     return res.status(404).json({
@@ -59,7 +59,7 @@ const createUser = (req, res) => {
 const updateUser = (req, res) => {
   const users = readData();
 
-  const index = users.findIndex((user) => user.id == req.params.id);
+  const index = users.findIndex((user) => user.id === Number(req.params.id));
 
   if (index === -1) {
     return res.status(404).json({
@@ -84,7 +84,7 @@ const updateUser = (req, res) => {
 const deleteUser = (req, res) => {
   const users = readData();
 
-  const index = users.findIndex((user) => user.id == req.params.id);
+  const index = users.findIndex((user) => user.id === Number(req.params.id));
 
   if (index === -1) {
     return res.status(404).json({
